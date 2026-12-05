@@ -102,12 +102,12 @@ async function startCamera() {
 
         if (window.opener && !window.opener.closed) {
           window.opener.postMessage(
-            {
-              type: 'QRIS_SCAN_RESULT',
-              qr: decodedText
-            },
-            'https://script.google.com'
-          );
+  {
+    type: 'QRIS_SCAN_RESULT',
+    qr: decodedText
+  },
+  '*'
+);
 
           showStatus('QR berhasil dikirim ke QRIS. Silakan kembali ke halaman QRIS.');
         } else {
