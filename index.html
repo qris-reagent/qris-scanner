@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QRIS Reagent Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f5f7;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .container {
+      max-width: 480px;
+      margin: 20px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 14px;
+    }
+    h2 { color: #222; }
+    #reader {
+      width: 100%;
+      margin: 15px auto;
+    }
+    button {
+      padding: 14px 20px;
+      margin: 8px;
+      border: 0;
+      border-radius: 8px;
+      background: #176b3a;
+      color: white;
+      font-size: 16px;
+    }
+    #status {
+      margin-top: 15px;
+      overflow-wrap: anywhere;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>QRIS Reagent Scanner</h2>
+    <p>Arahkan kamera ke QR Code kemasan reagent.</p>
+
+    <div id="reader"></div>
+
+    <button id="startBtn" onclick="startCamera()">
+      Buka Kamera
+    </button>
+
+    <button id="stopBtn" onclick="stopCamera()">
+      Tutup Kamera
+    </button>
+
+    <div id="status">Siap melakukan pemindaian.</div>
+  </div>
+
+  <script>
+    let scanner = null;
+    let scanning = false;
+
+    function showStatus(message) {
+      document.getElementById('status').textContent = message;
+    }
+
+    async function startCamera() {
+      if (!window.Html5Qrcode) {
+        showStatus('Library pemindai gagal dimuat. Periksa internet.');
+        return;
+      }
+
+      try {
+        scanner = new Html5Qrcode('reader');
+
+        await scanner.start(
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            qrbox: { width: 220, height: 220 }
+          },
+          async (decodedText) => {
+            if (scanning) return;
+            scanning = true;
+
+            showStatus('QR berhasil dibaca. Mengirim ke QRIS...');
+
+            try {
+              await scanner.stop();
+            } catch (e) {}
+
+            if (window.opener && !window.opener.closed) {
+              window.opener.postMessage(
+                {
+                  type: 'QRIS_SCAN_RESULT',
+                  qr: decodedText
+                },
+                '*'
+              );
+
+              showStatus('QR berhasil dikirim. Silakan kembali ke QRIS.');
+            } else {
+              showStatus(
+                'QR terbaca: ' + decodedText +
+                '. Halaman QRIS utama tidak ditemukan.'
+              );
+            }
+          },
+          () => {}
+        );
+
+        showStatus('Kamera aktif. Arahkan ke QR Code.');
+      } catch (e) {
+        showStatus(
+          'Kamera gagal dibuka: ' +
+          (e.name || '') + ' - ' + (e.message || e)
+        );
+      }
+    }
+
+    async function stopCamera() {
+      if (scanner && scanner.isScanning) {
+        await scanner.stop();
+      }
+      scanning = false;
+      showStatus('Kamera ditutup.');
+    }
+  </script>
+</body>
+</html>
